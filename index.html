@@ -69,11 +69,19 @@
   </div>
   <div class="row">
     <button id="btnMap" class="active">Desert Map</button>
+    <button id="btnHero">3D Hero</button>
     <button id="btnPlanet">Planet System</button>
     <button id="btnNav">Mode: Free-Fly</button>
-    <button id="btnPerf">Perf: 1×</button>
+  </div>
+  <div class="row" id="heroControls" style="display:none">
+    <button id="btnCamView" class="active">V View: TPP</button>
+    <button id="btnAnimIdle" class="active">Idle</button>
+    <button id="btnAnimWalk">Walk</button>
+    <button id="btnAnimSlash">F Slash</button>
+    <button id="btnAnimRest">A-Pose</button>
   </div>
   <div class="row">
+    <button id="btnPerf">Perf: 1×</button>
     <button id="btnCol">C Col: ON</button>
     <button id="btnBounds">B Bounds: Box</button>
     <button id="btnSpin" style="display:none">Auto-Orbit: OFF</button>
@@ -100,6 +108,7 @@
 
 <div id="badge">Kaelos Desert · WebGL2 · Read-only export from Unity 6 assets</div>
 
+<script src="hero_loader.js"></script>
 <script src="viewer.js"></script>
 </body>
 </html>

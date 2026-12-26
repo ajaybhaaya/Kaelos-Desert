@@ -280,6 +280,20 @@
         { label: "Mesa Sky", pos: [-40, 210, 420], yaw: 8, pitch: 4 },
       ],
     },
+    hero: {
+      title: "KAELOS HERO — FPP / TPP",
+      defaultNav: "orbit",
+      pos: [-275, 40, -185], yaw: 34, pitch: 8,
+      orbitTarget: [-275, 40, -185], orbitDist: 4.5, orbitYaw: 214, orbitPitch: 14,
+      fov: 58, near: 0.12, far: 18000,
+      speed: 8.5, minSpeed: 2, maxSpeed: 120,
+      bmin: [-1490, -58, -1490], bmax: [1490, 900, 1490],
+      bookmarks: [
+        { label: "Hero Dunes", heroPos: [-275, -185], heroYaw: 34 },
+        { label: "Canyon Rim", heroPos: [-655, 995], heroYaw: 18 },
+        { label: "Red Basin", heroPos: [640, -800], heroYaw: 145 },
+      ],
+    },
     planet: {
       title: "PLANET KAELOS SYSTEM",
       defaultNav: "orbit",
@@ -352,8 +366,17 @@
     await Promise.all(texTasks.map(async ([k, fn, cl]) => {
       tex[k] = await loadTex(gl, fn, cl);
       done++;
-      setProg(56 + Math.round(done / texTasks.length * 42), `Loading textures (${done}/${texTasks.length})…`);
+      setProg(56 + Math.round(done / texTasks.length * 36), `Loading textures (${done}/${texTasks.length})…`);
     }));
+
+    setProg(94, "Loading rigged 3D hero (45 bones, 3 animations)…");
+    let heroModel = null;
+    try {
+      heroModel = await window.KaelosHero.loadGLB(gl, "assets/hero/Kaelos_Explorer_Hero.glb");
+    } catch (e) {
+      console.warn("Hero GLB load failed:", e);
+    }
+    setProg(100, "Ready!");
 
     // Split map objects into terrain, hero rocks (always drawn), and boulders (distance-culled for 60 FPS!)
     const terrainDraws = [];
@@ -399,6 +422,7 @@
 
     // DOM refs
     const btnMap = document.getElementById("btnMap");
+    const btnHero = document.getElementById("btnHero");
     const btnPlanet = document.getElementById("btnPlanet");
     const btnNav = document.getElementById("btnNav");
     const btnPerf = document.getElementById("btnPerf");
@@ -407,11 +431,26 @@
     const btnSpin = document.getElementById("btnSpin");
     const btnReset = document.getElementById("btnReset");
     const btnHelp = document.getElementById("btnHelp");
+    const heroControls = document.getElementById("heroControls");
+    const btnCamView = document.getElementById("btnCamView");
+    const btnAnimIdle = document.getElementById("btnAnimIdle");
+    const btnAnimWalk = document.getElementById("btnAnimWalk");
+    const btnAnimSlash = document.getElementById("btnAnimSlash");
+    const btnAnimRest = document.getElementById("btnAnimRest");
     const statsEl = document.getElementById("stats");
     const fpsEl = document.getElementById("fps");
     const helpEl = document.getElementById("help");
     const titleEl = document.getElementById("title");
     const bmEl = document.getElementById("bookmarks");
+
+    // Hero live state (standing on Kaelos desert!)
+    let heroPos = [-275, sampleGroundY(-275, -185), -185];
+    let heroYaw = 34;
+    let heroView = "tpp"; // "tpp" | "fpp" | "orbit"
+    let heroAnim = "Idle_Ready"; // "Idle_Ready" | "Walk_Cycle" | "Sword_Slash_Test" | "REST"
+    let heroAnimT = 0;
+    let heroForcedAnim = null;
+    const heroModelM = new Float32Array(16);
 
     function syncUI() {
       btnNav.textContent = nav === "fly" ? "Mode: Free-Fly" : "Mode: Orbit";
@@ -421,6 +460,13 @@
       btnSpin.style.display = nav === "orbit" ? "inline-block" : "none";
       btnSpin.textContent = `Auto-Orbit: ${autoOrbit ? "ON" : "OFF"}`;
       btnSpin.classList.toggle("active", autoOrbit);
+      heroControls.style.display = mode === "hero" ? "flex" : "none";
+      btnCamView.textContent = `V View: ${heroView.toUpperCase()}`;
+      const curA = heroForcedAnim || heroAnim;
+      btnAnimIdle.classList.toggle("active", curA === "Idle_Ready");
+      btnAnimWalk.classList.toggle("active", curA === "Walk_Cycle");
+      btnAnimSlash.classList.toggle("active", curA === "Sword_Slash_Test");
+      btnAnimRest.classList.toggle("active", curA === "REST");
     }
 
     function applyOrbitCamera() {
@@ -444,9 +490,23 @@
       orbitTarget = [...sc.orbitTarget];
       orbitDist = sc.orbitDist; orbitYaw = sc.orbitYaw; orbitPitch = sc.orbitPitch;
       autoOrbit = (m === "planet");
-      if (nav === "orbit") applyOrbitCamera();
+      if (m === "hero") {
+        heroPos = [-275, sampleGroundY(-275, -185), -185];
+        heroYaw = 34;
+        heroView = "tpp";
+        heroForcedAnim = null;
+        heroAnim = "Idle_Ready";
+        orbitTarget = [heroPos[0], heroPos[1] + 1.05, heroPos[2]];
+        orbitDist = 4.6;
+        orbitYaw = heroYaw + 180;
+        orbitPitch = 14;
+        applyOrbitCamera();
+      } else if (nav === "orbit") {
+        applyOrbitCamera();
+      }
       titleEl.textContent = sc.title;
       btnMap.classList.toggle("active", m === "map");
+      btnHero.classList.toggle("active", m === "hero");
       btnPlanet.classList.toggle("active", m === "planet");
       bmEl.innerHTML = "";
       for (const bm of sc.bookmarks) {
@@ -454,7 +514,12 @@
         b.textContent = bm.label;
         b.onclick = () => {
           vel = [0, 0, 0];
-          if (bm.orbit && nav === "orbit") {
+          if (bm.heroPos) {
+            heroPos = [bm.heroPos[0], sampleGroundY(bm.heroPos[0], bm.heroPos[1]), bm.heroPos[1]];
+            heroYaw = bm.heroYaw || 34;
+            orbitTarget = [heroPos[0], heroPos[1] + 1.05, heroPos[2]];
+            applyOrbitCamera();
+          } else if (bm.orbit && nav === "orbit") {
             orbitTarget = bm.orbit.slice(0, 3);
             orbitDist = bm.orbit[3]; orbitYaw = bm.orbit[4]; orbitPitch = bm.orbit[5];
             applyOrbitCamera();
@@ -469,8 +534,20 @@
       syncUI();
     }
 
+    // On-screen navpad + attack button
     btnMap.onclick = () => switchMode("map");
+    btnHero.onclick = () => switchMode("hero");
     btnPlanet.onclick = () => switchMode("planet");
+    btnCamView.onclick = () => {
+      heroView = heroView === "tpp" ? "fpp" : (heroView === "fpp" ? "orbit" : "tpp");
+      if (heroView === "orbit") { orbitDist = 3.8; orbitPitch = 18; }
+      else if (heroView === "tpp") { orbitDist = 4.6; orbitPitch = 14; }
+      syncUI();
+    };
+    btnAnimIdle.onclick = () => { heroForcedAnim = "Idle_Ready"; syncUI(); };
+    btnAnimWalk.onclick = () => { heroForcedAnim = "Walk_Cycle"; syncUI(); };
+    btnAnimSlash.onclick = () => { heroForcedAnim = "Sword_Slash_Test"; heroAnimT = 0; syncUI(); };
+    btnAnimRest.onclick = () => { heroForcedAnim = "REST"; syncUI(); };
     btnNav.onclick = () => {
       if (nav === "fly") {
         // Compute orbit center 180 units ahead (or planet center)
@@ -523,7 +600,7 @@
       if (dragBtn < 0) return;
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
       lastX = e.clientX; lastY = e.clientY;
-      if (nav === "orbit") {
+      if (nav === "orbit" && !(mode === "hero" && heroView === "fpp")) {
         autoOrbit = false; btnSpin.textContent = "Auto-Orbit: OFF"; btnSpin.classList.remove("active");
         if (dragBtn === 2 || dragBtn === 1 || e.shiftKey) {
           const b = camBasis(yaw, pitch);
@@ -560,7 +637,7 @@
       if (e.touches.length === 1) {
         const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
         lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
-        if (nav === "orbit") {
+        if (nav === "orbit" && !(mode === "hero" && heroView === "fpp")) {
           autoOrbit = false;
           orbitYaw -= dx * 0.30; orbitPitch = clamp(orbitPitch + dy * 0.26, -85, 85);
           applyOrbitCamera();
@@ -577,8 +654,8 @@
 
     canvas.addEventListener("wheel", e => {
       e.preventDefault();
-      if (nav === "orbit") {
-        orbitDist = clamp(orbitDist * (e.deltaY > 0 ? 1.12 : 1 / 1.12), mode === "planet" ? 82 : 25, 4200);
+      if (nav === "orbit" && !(mode === "hero" && heroView === "fpp")) {
+        orbitDist = clamp(orbitDist * (e.deltaY > 0 ? 1.12 : 1 / 1.12), mode === "hero" ? 2.1 : (mode === "planet" ? 82 : 25), 4200);
         applyOrbitCamera();
       } else {
         const sc = SCENES[mode];
@@ -592,6 +669,8 @@
       if (e.code === "KeyC") btnCol.click();
       if (e.code === "KeyB") btnBounds.click();
       if (e.code === "KeyR") switchMode(mode);
+      if (e.code === "KeyV" && mode === "hero") btnCamView.click();
+      if (e.code === "KeyF" && mode === "hero") { heroForcedAnim = "Sword_Slash_Test"; heroAnimT = 0; syncUI(); }
     });
     window.addEventListener("keyup", e => keys.delete(e.code));
 
@@ -631,7 +710,56 @@
       if (fpsAccum >= 0.4) { curFps = Math.round(fpsFrames / fpsAccum); fpsEl.textContent = `${curFps} FPS`; fpsFrames = 0; fpsAccum = 0; }
 
       const sc = SCENES[mode];
-      if (nav === "orbit") {
+      const isDesert = (mode === "map" || mode === "hero");
+      if (mode === "hero") {
+        // Walk rigged 3D hero smoothly across Kaelos terrain with FPP / TPP / Orbit camera!
+        heroAnimT += dt;
+        let mf = 0, mr = 0;
+        if (keys.has("KeyW") || keys.has("ArrowUp")) mf += 1;
+        if (keys.has("KeyS") || keys.has("ArrowDown")) mf -= 1;
+        if (keys.has("KeyD") || keys.has("ArrowRight")) mr += 1;
+        if (keys.has("KeyA") || keys.has("ArrowLeft")) mr -= 1;
+        const moving = (mf !== 0 || mr !== 0);
+        if (moving) {
+          const lookYaw = heroView === "fpp" ? yaw : (orbitYaw + 180);
+          const fwd = [Math.sin(lookYaw * DEG), 0, Math.cos(lookYaw * DEG)];
+          const rgt = [Math.cos(lookYaw * DEG), 0, -Math.sin(lookYaw * DEG)];
+          const d = normalize3(fwd[0]*mf + rgt[0]*mr, 0, fwd[2]*mf + rgt[2]*mr);
+          const mul = (keys.has("ShiftLeft") || keys.has("ShiftRight")) ? 3.2 : 1.0;
+          heroPos[0] = clamp(heroPos[0] + d[0] * speed * mul * dt, -1490, 1490);
+          heroPos[2] = clamp(heroPos[2] + d[2] * speed * mul * dt, -1490, 1490);
+          heroPos[1] = sampleGroundY(heroPos[0], heroPos[2]);
+          heroYaw = Math.atan2(d[0], d[2]) / DEG;
+          heroAnim = "Walk_Cycle";
+          if (heroForcedAnim === "Idle_Ready" || heroForcedAnim === "REST") heroForcedAnim = null;
+        } else {
+          heroPos[1] = sampleGroundY(heroPos[0], heroPos[2]);
+          heroAnim = "Idle_Ready";
+        }
+        if (heroForcedAnim === "Sword_Slash_Test" && heroAnimT > 1.2) {
+          heroForcedAnim = null; syncUI();
+        }
+        if (heroModel) {
+          const activeAnim = heroForcedAnim || heroAnim;
+          heroModel.evaluatePose(activeAnim === "REST" ? "__rest__" : activeAnim, heroAnimT);
+        }
+        if (heroView === "fpp") {
+          const yr = yaw * DEG;
+          pos[0] = heroPos[0] + Math.sin(yr) * 0.22;
+          pos[1] = heroPos[1] + 1.66;
+          pos[2] = heroPos[2] + Math.cos(yr) * 0.22;
+        } else {
+          if (autoOrbit) orbitYaw += dt * 16;
+          orbitTarget[0] = heroPos[0];
+          orbitTarget[1] = heroPos[1] + (heroView === "orbit" ? 0.98 : 1.22);
+          orbitTarget[2] = heroPos[2];
+          applyOrbitCamera();
+          if (collide) {
+            const gy = sampleGroundY(pos[0], pos[2]) + 0.6;
+            if (pos[1] < gy) pos[1] = gy;
+          }
+        }
+      } else if (nav === "orbit") {
         if (autoOrbit) orbitYaw += dt * 7.5;
         // Allow WASD panning even inside orbit mode!
         let mf = 0, mr = 0, mu = 0;
@@ -670,12 +798,12 @@
         pos[0] += vel[0] * dt; pos[1] += vel[1] * dt; pos[2] += vel[2] * dt;
       }
 
-      if (bounded) {
+      if (bounded && mode !== "hero") {
         pos[0] = clamp(pos[0], sc.bmin[0], sc.bmax[0]);
         pos[1] = clamp(pos[1], sc.bmin[1], sc.bmax[1]);
         pos[2] = clamp(pos[2], sc.bmin[2], sc.bmax[2]);
       }
-      if (collide) {
+      if (collide && mode !== "hero") {
         if (mode === "map" && pos[0] >= -1536 && pos[0] <= 1536 && pos[2] >= -1536 && pos[2] <= 1536) {
           const gy = sampleGroundY(pos[0], pos[2]) + 1.8;
           if (pos[1] < gy) pos[1] = gy;
@@ -690,7 +818,7 @@
       mat4PerspectiveLH(sc.fov, canvas.width / canvas.height, sc.near, sc.far, projM);
       mat4Mul(projM, viewM, vpM);
 
-      gl.clearColor(mode === "map" ? 0.80 : 0.01, mode === "map" ? 0.57 : 0.012, mode === "map" ? 0.42 : 0.03, 1.0);
+      gl.clearColor(isDesert ? 0.80 : 0.01, isDesert ? 0.57 : 0.012, isDesert ? 0.42 : 0.03, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
 
@@ -699,14 +827,14 @@
       // 1. SkyDome centered on camera
       skyM.fill(0); skyM[0] = skyM[5] = skyM[10] = skyM[15] = 1;
       skyM[12] = pos[0]; skyM[13] = pos[1]; skyM[14] = pos[2];
-      const skyName = mode === "map" ? "SkyDome_Map" : "SkyDome_Planet";
+      const skyName = isDesert ? "SkyDome_Map" : "SkyDome_Planet";
       gl.useProgram(progSky);
       gl.disable(gl.CULL_FACE);
       gl.depthMask(false);
       gl.uniformMatrix4fv(uSky.uModel, false, skyM);
       gl.uniformMatrix4fv(uSky.uViewProj, false, vpM);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, tex[mode === "map" ? "sky_map" : "sky_space"]);
+      gl.bindTexture(gl.TEXTURE_2D, tex[isDesert ? "sky_map" : "sky_space"]);
       gl.uniform1i(uSky.uMainTex, 0);
       gl.bindVertexArray(meshes[skyName].vao);
       gl.drawElements(gl.TRIANGLES, meshes[skyName].count, gl.UNSIGNED_INT, 0);
@@ -724,7 +852,7 @@
       gl.uniform1i(uStd.uAlbedo, 0);
       gl.uniform1i(uStd.uNormal, 1);
 
-      if (mode === "map") {
+      if (isDesert) {
         gl.uniform3fv(uStd.uSunDir, mapSun);
         gl.uniform3f(uStd.uSunColor, 1.35, 1.134, 0.891);
         gl.uniform3f(uStd.uAmbSky, 0.40, 0.40, 0.52);
@@ -773,6 +901,25 @@
           gl.uniformMatrix4fv(uStd.uModel, false, o.model);
           gl.drawElements(gl.TRIANGLES, bMesh.count, gl.UNSIGNED_INT, 0);
           drawCount++;
+        }
+
+        // Draw rigged 3D Kaelos Explorer Hero right inside the desert scene (hidden only in FPP so no helmet clipping!)
+        if (heroModel && mode === "hero" && heroView !== "fpp") {
+          const hq = eulerToQuat(0, heroYaw, 0);
+          heroModelM.set(mat4FromTRS(heroPos, hq, [1, 1, 1]));
+          heroModel.draw(heroModelM, vpM, {
+            camPos: pos,
+            sunDir: mapSun,
+            sunColor: [1.35, 1.134, 0.891],
+            ambSky: [0.40, 0.40, 0.52],
+            ambEq: [0.46, 0.35, 0.29],
+            ambGnd: [0.20, 0.14, 0.11],
+            fogColor: [0.80, 0.57, 0.42],
+            fogOn: true,
+            fogStart: 700,
+            fogEnd: 6000,
+          });
+          drawCount += 7;
         }
       } else {
         gl.uniform3fv(uStd.uSunDir, planetSun);
