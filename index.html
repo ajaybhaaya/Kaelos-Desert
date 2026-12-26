@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kaelos Desert — Interactive 3D WebGL2 Explorer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0e0b16; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #f2e4cc; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  canvas.locked { cursor: none; }
+  #hud {
+    position: fixed; top: 12px; left: 12px; width: 344px; max-width: calc(100vw - 24px);
+    background: rgba(18, 13, 28, 0.78); backdrop-filter: blur(8px);
+    border: 1px solid rgba(247, 221, 176, 0.24); border-radius: 10px;
+    padding: 11px 13px; font-size: 12px; line-height: 1.44;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    user-select: none; z-index: 5;
+  }
+  #hudHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  #hud h1 { font-size: 13px; letter-spacing: 0.08em; color: #f7ddb0; font-weight: 700; }
+  #fps { font-size: 11px; color: #b9e2b6; font-variant-numeric: tabular-nums; }
+  .stats { color: #e7d8c2; font-variant-numeric: tabular-nums; margin-bottom: 7px; font-size: 11.5px; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  button {
+    background: rgba(247, 221, 176, 0.11); color: #f7ddb0;
+    border: 1px solid rgba(247, 221, 176, 0.28); border-radius: 6px;
+    padding: 4px 8px; font-size: 11px; cursor: pointer; transition: 0.12s ease;
+  }
+  button:hover { background: rgba(247, 221, 176, 0.26); }
+  button.active { background: #e2a56c; color: #1b1630; border-color: #f7ddb0; font-weight: 700; }
+  #help { border-top: 1px solid rgba(247, 221, 176, 0.16); padding-top: 6px; color: #cbbba5; font-size: 11px; }
+  #loading {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #141020; color: #f7ddb0; font-size: 15px; z-index: 20; transition: opacity 0.35s;
+  }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+  #bar { width: 260px; height: 5px; background: rgba(255,255,255,0.12); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  #barFill { height: 100%; width: 5%; background: linear-gradient(90deg, #e2a56c, #f7ddb0); transition: width 0.2s; }
+  #badge {
+    position: fixed; bottom: 10px; right: 12px; font-size: 10.5px; color: rgba(242,228,204,0.70);
+    background: rgba(18,13,28,0.62); padding: 4px 9px; border-radius: 6px;
+    border: 1px solid rgba(247,221,176,0.16); pointer-events: none;
+  }
+  #navpad {
+    position: fixed; bottom: 14px; left: 14px; display: none; gap: 4px; z-index: 5;
+    grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 34px);
+  }
+  #navpad button { padding: 0; font-size: 12px; font-weight: 700; }
+  @media (pointer: coarse), (max-width: 720px) {
+    #navpad { display: grid; }
+    #hud { width: calc(100vw - 24px); padding: 9px 11px; }
+  }
+</style>
+</head>
+<body>
+<div id="loading">
+  <div id="loadMsg">Loading Kaelos Desert WebGL2…</div>
+  <div id="bar"><div id="barFill"></div></div>
+</div>
+
+<canvas id="gl"></canvas>
+
+<div id="hud">
+  <div id="hudHead">
+    <h1 id="title">KAELOS DESERT MAP</h1>
+    <span id="fps">-- FPS</span>
+  </div>
+  <div class="row">
+    <button id="btnMap" class="active">Desert Map</button>
+    <button id="btnPlanet">Planet System</button>
+    <button id="btnNav">Mode: Free-Fly</button>
+    <button id="btnPerf">Perf: 1×</button>
+  </div>
+  <div class="row">
+    <button id="btnCol">C Col: ON</button>
+    <button id="btnBounds">B Bounds: Box</button>
+    <button id="btnSpin" style="display:none">Auto-Orbit: OFF</button>
+    <button id="btnReset">R Reset</button>
+    <button id="btnHelp">H</button>
+  </div>
+  <div class="row" id="bookmarks"></div>
+  <div class="stats" id="stats">Speed: 95.0 m/s · Alt: 127.4 m · Draws: --<br>Pos: (-300.0, 127.4, -220.0)</div>
+  <div id="help">
+    <b>Free-Fly:</b> WASD/Arrows · Space/E up · Ctrl/Q down · Shift ×4<br>
+    <b>Look / Pan:</b> Drag or dbl-click lock (Esc exit) · Right-drag pan<br>
+    <b>Orbit:</b> Drag orbit · Right-drag pan target · Scroll zoom/speed
+  </div>
+</div>
+
+<div id="navpad">
+  <button data-k="KeyQ">↓</button>
+  <button data-k="KeyW">W</button>
+  <button data-k="KeyE">↑</button>
+  <button data-k="KeyA">A</button>
+  <button data-k="KeyS">S</button>
+  <button data-k="KeyD">D</button>
+</div>
+
+<div id="badge">Kaelos Desert · WebGL2 · Read-only export from Unity 6 assets</div>
+
+<script src="viewer.js"></script>
+</body>
+</html>
