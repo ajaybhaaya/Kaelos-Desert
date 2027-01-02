@@ -2,6 +2,7 @@
 
 import { VoidRealmEngine, LAYER_ORDER } from './gl_engine.js';
 import { TacticalMapHUD } from './map_hud.js';
+import { CinematicDirector } from './cinematic_hud.js';
 
 const LAYER_LABELS = {
   void_blade_island: 'Blade Island',
@@ -152,6 +153,24 @@ async function boot() {
   });
   mapHud.setData(manifest);
 
+  // Initialize 2D Multi-View Cinematic Camera-Path Director
+  const director = new CinematicDirector({
+    engine,
+    modalEl: $('director-modal'),
+    gridEl: $('cine-grid'),
+    shotCountEl: $('cine-shot-count'),
+    durationEl: $('cine-duration'),
+    durationValEl: $('cine-duration-val'),
+    targetEl: $('cine-target'),
+    audioInputEl: $('cine-audio-input'),
+    audioNameEl: $('cine-audio-name'),
+    showToast,
+    onStateChange: () => {
+      $('btn-director')?.classList.toggle('active', director.isOpen || director.isPlaying);
+    },
+  });
+  director.setManifest(manifest);
+
   // Populate telemetry & Unity export stats
   const totalTris = engine.totalTriangles || manifest?.totalTriangles || 0;
   const totalVerts = engine.totalVertices || manifest?.totalVertices || 0;
@@ -300,7 +319,7 @@ async function boot() {
     });
   }
   // Prevent sticky mouse-click focus outlines on top bar action buttons
-  for (const id of ['btn-map', 'btn-controls', 'btn-screenshot', 'btn-hud', 'btn-map-blueprint', 'btn-map-vectors']) {
+  for (const id of ['btn-director', 'btn-map', 'btn-controls', 'btn-screenshot', 'btn-hud', 'btn-map-blueprint', 'btn-map-vectors']) {
     const el = $(id);
     if (el) el.addEventListener('click', () => el.blur());
   }
@@ -327,6 +346,15 @@ async function boot() {
     const hidden = document.body.classList.toggle('hud-hidden');
     if (hidden) showToast('HUD hidden — Press H to restore');
   }
+
+  $('btn-director')?.addEventListener('click', () => director.toggle());
+  $('btn-close-director')?.addEventListener('click', () => director.close());
+  $('director-modal')?.addEventListener('click', (e) => {
+    if (e.target === $('director-modal')) director.close();
+  });
+  $('btn-cine-undo')?.addEventListener('click', () => director.clearLast());
+  $('btn-cine-clear')?.addEventListener('click', () => director.clearAll());
+  $('btn-cine-play')?.addEventListener('click', () => director.play());
 
   btnControls.addEventListener('click', () => toggleDrawer());
   $('btn-close-drawer').addEventListener('click', () => toggleDrawer(false));
@@ -364,7 +392,18 @@ async function boot() {
 
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    // Instant ANY-KEY stop during cinematic playback (stops camera + audio, restores UI)
+    if (director.isPlaying) {
+      e.preventDefault();
+      director.stop(true);
+      return;
+    }
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+    if (director.isOpen && e.key === 'Enter') {
+      e.preventDefault();
+      director.play();
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     switch (e.key) {
       case '1': goToPreset('hero'); break;
@@ -373,12 +412,14 @@ async function boot() {
       case '4': goToPreset('chains'); break;
       case '5': goToPreset('map'); break;
       case '6': goToPreset('abyss'); break;
+      case 'd': case 'D': director.toggle(); break;
       case 'm': case 'M': toggleMapModal(); break;
       case 'c': case 'C': toggleDrawer(); break;
       case 'r': case 'R': goToPreset('hero'); break;
       case 'h': case 'H': toggleHud(); break;
       case 'Escape':
-        if (mapModal.classList.contains('open')) toggleMapModal(false);
+        if (director.isOpen) director.close();
+        else if (mapModal.classList.contains('open')) toggleMapModal(false);
         else if (!drawer.classList.contains('collapsed')) toggleDrawer(false);
         break;
     }
@@ -394,7 +435,7 @@ async function boot() {
   }
 
   // Expose lightweight handle for debugging/inspection
-  window.__voidRealm = { engine, mapHud, goToPreset, toggleDrawer, toggleMapModal };
+  window.__voidRealm = { engine, mapHud, director, goToPreset, toggleDrawer, toggleMapModal };
 
   // Main Animation Loop
   let lastTs = performance.now();
@@ -406,6 +447,7 @@ async function boot() {
     const dt = (ts - lastTs) / 1000;
     lastTs = ts;
 
+    director.update(dt);
     engine.update(dt);
     engine.renderFrame();
 

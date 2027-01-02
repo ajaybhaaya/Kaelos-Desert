@@ -30,32 +30,32 @@ pub fn generate_all(
     let sky = gen_skybox(sky_w as usize, sky_h as usize, seed, n_threads);
     write_rgb_png(&out_dir.join("void_realm_skybox.png"), sky_w, sky_h, &sky)?;
 
-    // 2. Seamless dark stratified basalt stone albedo + matched tangent-space normal map
-    let (stone_alb, stone_nrm) = gen_stone_pbr(512, seed.wrapping_add(17), n_threads);
-    write_rgb_png(&out_dir.join("stone_albedo.png"), 512, 512, &stone_alb)?;
-    write_rgb_png(&out_dir.join("stone_normal.png"), 512, 512, &stone_nrm)?;
+    // 2. Seamless dark stratified basalt stone albedo + matched tangent-space normal map (upscaled 1024x1024)
+    let (stone_alb, stone_nrm) = gen_stone_pbr(1024, seed.wrapping_add(17), n_threads);
+    write_rgb_png(&out_dir.join("stone_albedo.png"), 1024, 1024, &stone_alb)?;
+    write_rgb_png(&out_dir.join("stone_normal.png"), 1024, 1024, &stone_nrm)?;
 
-    // 3. Vertical Void Blade obsidian fuller & elder-void rune emission mask
-    let blade_em = gen_blade_rune_emission(512, 1024, seed.wrapping_add(43), n_threads);
-    write_rgb_png(&out_dir.join("blade_rune_emission.png"), 512, 1024, &blade_em)?;
+    // 3. Vertical Void Blade obsidian fuller & elder-void rune emission mask (upscaled 768x1536)
+    let blade_em = gen_blade_rune_emission(768, 1536, seed.wrapping_add(43), n_threads);
+    write_rgb_png(&out_dir.join("blade_rune_emission.png"), 768, 1536, &blade_em)?;
 
-    // 4. Circular cracked stone altar emissive rune map
-    let altar_em = gen_altar_emission(512, seed.wrapping_add(71), n_threads);
-    write_rgb_png(&out_dir.join("altar_emission.png"), 512, 512, &altar_em)?;
+    // 4. Circular cracked stone altar emissive rune map (upscaled 1024x1024)
+    let altar_em = gen_altar_emission(1024, seed.wrapping_add(71), n_threads);
+    write_rgb_png(&out_dir.join("altar_emission.png"), 1024, 1024, &altar_em)?;
 
-    // 5. Forged Damascus hammered chain iron albedo + normal + etched glowing purple rune emission
-    let (chain_alb, chain_nrm, chain_em) = gen_chain_textures(512, 256, seed.wrapping_add(99), n_threads);
-    write_rgb_png(&out_dir.join("chain_albedo.png"), 512, 256, &chain_alb)?;
-    write_rgb_png(&out_dir.join("chain_normal.png"), 512, 256, &chain_nrm)?;
-    write_rgb_png(&out_dir.join("chain_emission.png"), 512, 256, &chain_em)?;
+    // 5. Forged Damascus hammered chain iron albedo + normal + etched glowing purple rune emission (upscaled 1024x512)
+    let (chain_alb, chain_nrm, chain_em) = gen_chain_textures(1024, 512, seed.wrapping_add(99), n_threads);
+    write_rgb_png(&out_dir.join("chain_albedo.png"), 1024, 512, &chain_alb)?;
+    write_rgb_png(&out_dir.join("chain_normal.png"), 1024, 512, &chain_nrm)?;
+    write_rgb_png(&out_dir.join("chain_emission.png"), 1024, 512, &chain_em)?;
 
-    // 6. Gothic pointed lancet arch stained-glass castle window emission
-    let win_em = gen_castle_window_emission(256, 512, seed.wrapping_add(133), n_threads);
-    write_rgb_png(&out_dir.join("castle_window_emission.png"), 256, 512, &win_em)?;
+    // 6. Gothic pointed lancet arch stained-glass castle window emission (upscaled 512x1024)
+    let win_em = gen_castle_window_emission(512, 1024, seed.wrapping_add(133), n_threads);
+    write_rgb_png(&out_dir.join("castle_window_emission.png"), 512, 1024, &win_em)?;
 
-    // 7. Architectural top-down tactical archipelago blueprint map from live manifest
-    let map_img = gen_topdown_map(1024, manifest, seed.wrapping_add(211));
-    write_rgb_png(&out_dir.join("void_realm_map_topdown.png"), 1024, 1024, &map_img)?;
+    // 7. Architectural top-down tactical archipelago blueprint map from live manifest (upscaled 1536x1536)
+    let map_img = gen_topdown_map(1536, manifest, seed.wrapping_add(211));
+    write_rgb_png(&out_dir.join("void_realm_map_topdown.png"), 1536, 1536, &map_img)?;
 
     Ok(())
 }

@@ -2,8 +2,8 @@
 
 Generated deterministically by the pure-Rust **Void Realm** procedural exporter (seed `2027`).
 
-- **Total Vertices:** 207324
-- **Total Triangles:** 138044
+- **Total Vertices:** 218550
+- **Total Triangles:** 144008
 - **Islands:** 19
 - **Chains:** 25
 - **Lights:** 14
@@ -31,12 +31,12 @@ Generated deterministically by the pure-Rust **Void Realm** procedural exporter 
 
 | File (`Assets/VoidRealm/Models/`) | Vertices | Triangles |
 | --- | ---: | ---: |
-| `castle_island.obj` | 23746 | 10232 |
+| `castle_island.obj` | 25372 | 11336 |
 | `chain_network.obj` | 52666 | 68040 |
 | `debris_islands.obj` | 39062 | 16551 |
 | `energy_streams.obj` | 1024 | 990 |
 | `foreground_framing.obj` | 4852 | 2778 |
-| `gothic_castle.obj` | 42785 | 22637 |
+| `gothic_castle.obj` | 52385 | 27497 |
 | `light_beams.obj` | 136 | 128 |
 | `void_blade.obj` | 6866 | 3588 |
 | `void_blade_island.obj` | 36187 | 13100 |

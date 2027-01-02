@@ -527,37 +527,61 @@ void main() {
     vec3 eTex = pow(max(texture(uEmissiveTex, vUv).rgb, vec3(0.0)), vec3(2.2));
 
     if (uMatType == 1) {
-      // BladeRune: blazing pulsing elder-void runes with upward energy surge
-      float surge = 0.85 + 0.45 * sin(vWorldPos.y * 0.55 - uTime * 3.6);
-      float pulse = 0.92 + 0.22 * sin(uTime * 2.5 + vUv.y * 9.0);
-      em = mix(emBase, eTex * vec3(1.25, 0.85, 1.45), 0.72) * (uEmissiveStrength * 0.68 * surge * pulse);
-      em += vec3(0.62, 0.24, 1.0) * 0.42 * surge;
+      // BladeRune: smooth fluid energy flow rising continuously from base (-1.2) to tip/pommel (32.8)
+      float bladeH = clamp((vWorldPos.y + 1.2) / 34.0, 0.0, 1.0);
+      float flowWarp = sin(vWorldPos.x * 2.6 + bladeH * 9.0 - uTime * 2.2) * 0.12
+                     + cos(vWorldPos.z * 3.1 - bladeH * 6.5 - uTime * 1.6) * 0.08;
+      float stream1 = 0.5 + 0.5 * sin((bladeH + flowWarp) * 18.0 - uTime * 3.4);
+      float stream2 = 0.5 + 0.5 * sin((bladeH - flowWarp * 0.7) * 32.0 - uTime * 5.2 + vUv.x * 4.5);
+      float crest = pow(stream1 * 0.65 + stream2 * 0.35, 2.2);
+      // Focused rising surge pulse traveling smoothly from hilt base toward apex
+      float surgeBand = exp(-pow(fract(bladeH * 0.85 - uTime * 0.28) - 0.5, 2.0) * 18.0);
+      float fluidEnergy = 0.68 + 0.52 * crest + 0.75 * surgeBand;
+      vec3 runeCol = mix(vec3(0.56, 0.18, 0.98), vec3(1.25, 0.88, 1.65), crest * 0.65 + surgeBand * 0.45);
+      em = mix(emBase * 0.85, eTex * runeCol, 0.78) * (uEmissiveStrength * 0.58 * fluidEnergy);
+      em += vec3(0.68, 0.28, 1.15) * (0.28 + 0.42 * surgeBand) * (0.65 + 0.35 * bladeH);
     } else if (uMatType == 2) {
-      // BladeGlass: razor dark obsidian mirror with subtle glowing fuller runes
+      // BladeGlass: razor dark obsidian mirror with liquid violet energy coursing upward inside
+      float bladeH = clamp((vWorldPos.y + 1.2) / 34.0, 0.0, 1.0);
       float gleam = pow(max(dot(reflect(-V, N), moonL), 0.0), 42.0);
       color += vec3(0.75, 0.78, 1.35) * gleam * 1.4;
-      float runeSurge = 0.75 + 0.35 * sin(vWorldPos.y * 0.45 - uTime * 2.6);
-      em = eTex * vec3(0.95, 0.52, 1.35) * (0.95 * runeSurge) + emBase * 0.14;
+      float warp = sin(vWorldPos.x * 3.2 - uTime * 1.9 + bladeH * 10.0) * 0.15;
+      float vein1 = pow(0.5 + 0.5 * sin((bladeH + warp) * 20.0 - uTime * 2.9), 3.0);
+      float vein2 = pow(0.5 + 0.5 * sin((bladeH - warp * 0.8) * 13.0 - uTime * 2.1 + vWorldPos.x * 1.8), 2.4);
+      float liquidPulse = exp(-pow(fract(bladeH * 0.85 - uTime * 0.28) - 0.5, 2.0) * 14.0);
+      float edgeGlow = pow(max(1.0 - max(dot(N, V), 0.0), 0.0), 3.2) * (0.28 + 0.45 * bladeH);
+      vec3 glassFlow = vec3(0.46, 0.14, 0.92) * (vein1 * 0.42 + vein2 * 0.24)
+                     + vec3(0.88, 0.46, 1.45) * (liquidPulse * 0.36 + edgeGlow * 0.32);
+      em = eTex * vec3(1.05, 0.58, 1.45) * (0.85 + 0.55 * vein1 + 0.45 * liquidPulse)
+         + glassFlow + emBase * 0.14;
     } else if (uMatType == 3) {
-      // AltarCrack: intense radiating violet-magenta rift energy
+      // AltarCrack: fluid radial energy rippling outward from the embedded Void Blade
       float rad = length(vUv - vec2(0.5));
-      float wave = 0.82 + 0.36 * sin(rad * 18.0 - uTime * 3.2);
-      em = max(eTex * 1.65, emBase * 0.62) * (uEmissiveStrength * 0.48 * wave);
+      float warp = sin(vWorldPos.x * 1.9 + vWorldPos.z * 2.3 - uTime * 2.4) * 0.06;
+      float ring = 0.5 + 0.5 * sin((rad + warp) * 24.0 - uTime * 3.6);
+      float surge = exp(-pow(fract(rad * 1.4 - uTime * 0.34) - 0.5, 2.0) * 16.0);
+      vec3 riftCol = mix(vec3(0.62, 0.16, 1.0), vec3(1.30, 0.78, 1.65), ring * 0.55 + surge * 0.55);
+      em = max(eTex * riftCol * 1.35, emBase * 0.55) * (uEmissiveStrength * (0.36 + 0.38 * ring + 0.52 * surge));
     } else if (uMatType == 4) {
-      // AltarStone: dark carved stone with glowing bleeding fracture lines
-      float pulse = 0.82 + 0.26 * sin(uTime * 2.1 + vUv.x * 5.0);
-      em = eTex * vec3(1.1, 0.55, 1.4) * (1.15 * pulse) + emBase * 0.08;
+      // AltarStone: dark carved stone with flowing bleeding fracture lines synced to blade
+      float rad = length(vWorldPos.xz - vec2(9.5, 0.4));
+      float wave = exp(-pow(fract(rad * 0.14 - uTime * 0.34) - 0.5, 2.0) * 14.0);
+      float pulse = 0.76 + 0.28 * sin(uTime * 2.3 - rad * 0.65) + 0.55 * wave;
+      em = eTex * mix(vec3(0.85, 0.32, 1.35), vec3(1.25, 0.76, 1.65), wave * 0.65) * (1.05 * pulse) + emBase * 0.08;
     } else if (uMatType == 5) {
-      // ChainIron: glowing purple edge/rune energy stronger closer to Void Blade Island!
+      // ChainIron: fluid violet energy traveling outward from Void Blade along every forged chain
       float bladeDist = length(vWorldPos - vec3(9.5, 0.0, 0.0));
-      float nearBlade = smoothstep(48.0, 12.0, bladeDist);
-      float flow = 0.75 + 0.35 * sin(bladeDist * 0.4 - uTime * 2.2);
-      em = eTex * vec3(0.95, 0.48, 1.45) * (0.28 + 1.35 * nearBlade) * flow;
+      float nearBlade = smoothstep(52.0, 12.0, bladeDist);
+      float surge = exp(-pow(fract(bladeDist * 0.045 - uTime * 0.30) - 0.5, 2.0) * 18.0);
+      float flow = 0.70 + 0.35 * sin(bladeDist * 0.42 - uTime * 2.8) + 0.72 * surge;
+      vec3 cCol = mix(vec3(0.75, 0.30, 1.35), vec3(1.22, 0.78, 1.65), surge * 0.65);
+      em = eTex * cCol * (0.28 + 1.35 * nearBlade) * flow;
     } else if (uMatType == 6) {
-      // ChainRune: glowing etched violet chain links
+      // ChainRune: glowing etched violet chain links synced with flowing energy pulse
       float bladeDist = length(vWorldPos - vec3(9.5, 0.0, 0.0));
-      float flow = 0.78 + 0.34 * sin(bladeDist * 0.48 - uTime * 2.8);
-      em = mix(emBase, eTex * 1.4, 0.55) * (uEmissiveStrength * 0.55 * flow);
+      float surge = exp(-pow(fract(bladeDist * 0.045 - uTime * 0.30) - 0.5, 2.0) * 16.0);
+      float flow = 0.72 + 0.36 * sin(bladeDist * 0.50 - uTime * 3.1) + 0.68 * surge;
+      em = mix(emBase, eTex * vec3(1.25, 0.80, 1.65), 0.65) * (uEmissiveStrength * 0.52 * flow);
     } else if (uMatType == 7) {
       // CastleWindow: glowing stained-glass lancet arches with subtle arcane candle flicker
       float flick = 0.88 + 0.16 * sin(uTime * 3.4 + vWorldPos.x * 1.7 + vWorldPos.z * 2.3)
@@ -567,10 +591,19 @@ void main() {
       em = max(eTex, emBase * 0.25) * uEmissiveStrength * 0.5;
     }
   } else if (uMatType == 8) {
-    // VoidCrystal: glowing faceted subsurface crystal shimmer
-    float inner = pow(max(1.0 - abs(dot(N, V)), 0.0), 1.4);
-    float pulse = 0.85 + 0.26 * sin(uTime * 1.9 + vWorldPos.x * 0.6 + vWorldPos.y * 0.8);
-    em = (emBase * (0.58 + 0.85 * inner) + vec3(0.32, 0.14, 0.65) * inner) * pulse;
+    // VoidCrystal (including concentric ring beacons!): rising liquid subsurface energy wave
+    float inner = pow(max(1.0 - abs(dot(N, V)), 0.0), 1.45);
+    float warp = sin(vWorldPos.x * 0.9 + vWorldPos.z * 0.9 - uTime * 2.0) * 0.4;
+    float wave = 0.5 + 0.5 * sin(vWorldPos.y * 0.85 + warp - uTime * 3.1);
+    float surge = exp(-pow(fract(vWorldPos.y * 0.09 - uTime * 0.30) - 0.5, 2.0) * 14.0);
+    vec3 cryCol = mix(vec3(0.46, 0.18, 0.98), vec3(0.98, 0.68, 1.55), wave * 0.48 + surge * 0.52);
+    em = (emBase * (0.55 + 0.78 * inner) + cryCol * (0.35 + 0.65 * inner)) * (0.78 + 0.46 * wave + 0.45 * surge);
+  } else if (uMatType == 9) {
+    // BladeMetal (crossguard, hilt, pommel crown): subtle rising molten-violet edge pulse matching blade
+    float bladeH = clamp((vWorldPos.y + 1.2) / 34.0, 0.0, 1.0);
+    float rim = pow(max(1.0 - abs(dot(N, V)), 0.0), 2.8);
+    float surge = exp(-pow(fract(bladeH * 0.85 - uTime * 0.28) - 0.5, 2.0) * 16.0);
+    em = emBase * 0.18 + vec3(0.72, 0.32, 1.35) * rim * (0.16 + 0.58 * surge);
   } else if (uMatType == 1) {
     em = emBase * (1.2 + 0.4 * sin(vWorldPos.y * 0.5 - uTime * 3.0));
   } else if (uMatType == 3) {
@@ -643,17 +676,21 @@ void main() {
   float viewDist = length(vWorldPos - uCamPos);
 
   if (uIsBeam == 0) {
-    // Spiraling upward translucent violet energy ribbon
-    float edgeFade = sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265);
-    edgeFade = pow(max(edgeFade, 0.0), 1.35);
-    float endFade = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
-    float scroll1 = 0.5 + 0.5 * sin(vUv.y * 24.0 - uTime * 3.2 + vUv.x * 5.0);
-    float scroll2 = 0.5 + 0.5 * sin(vUv.y * 42.0 - uTime * 5.4 - vUv.x * 8.0);
-    float core = pow(edgeFade, 2.6) * (0.65 + 0.55 * scroll1);
-    float alpha = (edgeFade * (0.32 + 0.45 * scroll1 + 0.25 * scroll2)) * endFade * max(vColor.a, 0.35);
-    vec3 col = mix(vec3(0.55, 0.16, 1.0), vec3(1.15, 0.72, 1.45), core);
+    // Fluid spiraling upward violet energy ribbon flowing smoothly from base to tip
+    float u = clamp(vUv.x, 0.0, 1.0);
+    float edgeFade = pow(max(sin(u * 3.14159265), 0.0), 1.25);
+    float endFade = smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.68, vUv.y);
+    float warp = sin(vUv.y * 14.0 - uTime * 2.6 + u * 6.28318) * 0.12;
+    float scroll1 = 0.5 + 0.5 * sin((vUv.y + warp) * 20.0 - uTime * 3.8);
+    float scroll2 = 0.5 + 0.5 * sin((vUv.y - warp * 0.6) * 36.0 - uTime * 5.8 + u * 7.0);
+    float filament = pow(max(0.0, 1.0 - abs(u - (0.5 + warp * 1.4)) * 2.8), 2.2);
+    float core = pow(edgeFade, 2.2) * (0.55 + 0.65 * scroll1) + filament * (0.35 + 0.55 * scroll2);
+    float surge = exp(-pow(fract(vUv.y * 0.9 - uTime * 0.32) - 0.5, 2.0) * 14.0);
+    float alpha = (edgeFade * (0.28 + 0.42 * scroll1 + 0.24 * scroll2) + filament * 0.26 + surge * 0.18)
+                * endFade * max(vColor.a, 0.35);
+    vec3 col = mix(vec3(0.48, 0.14, 0.98), vec3(1.22, 0.78, 1.60), clamp(core * 0.75 + surge * 0.45, 0.0, 1.0));
     float fog = exp(-pow(viewDist * uFogDensity * 0.7, 2.0));
-    fragColor = vec4(col * alpha * 1.45 * fog, alpha);
+    fragColor = vec4(col * alpha * 1.42 * fog, alpha);
   } else {
     // Volumetric soft Fresnel-faded descending god-ray cone
     float ndv = abs(dot(N, V));
@@ -686,7 +723,7 @@ void main() {
   float isEmber = aParams.w;
 
   vec3 p = aSeedPos;
-  if (isEmber > 0.5) {
+  if (isEmber > 0.85) {
     // Embers rise continuously in gentle helical arcs
     float cycle = 36.0;
     float yOff = mod(uTime * speed * 2.4 + ph * cycle, cycle) - cycle * 0.35;
@@ -694,6 +731,12 @@ void main() {
     p.x += sin(uTime * speed * 1.1 + ph * 12.56) * 2.1;
     p.z += cos(uTime * speed * 0.9 + ph * 9.42) * 2.1;
     vTwinkle = 0.65 + 0.45 * sin(uTime * 4.5 + ph * 31.4);
+  } else if (isEmber > 0.4) {
+    // Abyss glowing motes: subtle minimal-range orbital shimmer around islands
+    p.x += sin(uTime * speed * 0.55 + ph * 12.56) * 1.45;
+    p.y += sin(uTime * speed * 0.72 + ph * 9.42) * 0.95 + cos(uTime * speed * 0.25 + ph * 4.0) * 0.5;
+    p.z += cos(uTime * speed * 0.48 + ph * 10.2) * 1.45;
+    vTwinkle = 0.55 + 0.42 * sin(uTime * 2.6 + ph * 22.0);
   } else {
     // Void ash & dust drift slowly sideways and upward
     p.x += sin(uTime * speed * 0.25 + ph * 6.283) * 3.8;
@@ -705,14 +748,15 @@ void main() {
   vec4 clip = uViewProj * vec4(p, 1.0);
   gl_Position = clip;
   float dist = max(clip.w, 1.0);
-  // Crisp tiny atmospheric motes & sharp glowing sparks (no milky snowball blobs!)
+  // Crisp minimal-range motes & glowing abyss sparks (never overly large or distracting)
   gl_PointSize = clamp(
-    (aParams.x * (isEmber > 0.5 ? 74.0 : 54.0) * uPixelRatio) / dist,
-    isEmber > 0.5 ? 1.2 : 1.0,
-    isEmber > 0.5 ? 6.2 : 3.2
+    (aParams.x * (isEmber > 0.85 ? 64.0 : isEmber > 0.4 ? 50.0 : 44.0) * uPixelRatio) / dist,
+    1.0,
+    isEmber > 0.85 ? 4.8 : isEmber > 0.4 ? 3.8 : 2.8
   );
   vEmber = isEmber;
-}`;
+}
+`;
 
 const PARTICLE_FS = `#version 300 es
 precision highp float;
@@ -725,12 +769,45 @@ void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0;
   float r2 = dot(c, c);
   if (r2 > 1.0) discard;
-  float falloff = exp(-r2 * (vEmber > 0.5 ? 6.8 : 5.4));
+  float falloff = exp(-r2 * (vEmber > 0.85 ? 6.8 : vEmber > 0.4 ? 6.0 : 5.4));
   vec3 dustCol = vec3(0.32, 0.27, 0.54);
+  vec3 abyssCol = mix(vec3(0.28, 0.52, 0.98), vec3(0.84, 0.48, 1.28), exp(-r2 * 12.0));
   vec3 emberCol = mix(vec3(0.92, 0.24, 1.0), vec3(1.55, 1.05, 1.85), exp(-r2 * 18.0));
-  vec3 col = mix(dustCol, emberCol, vEmber);
-  float strength = vEmber > 0.5 ? 1.45 : 0.14;
-  fragColor = vec4(col * falloff * vTwinkle * strength, falloff * vTwinkle * (vEmber > 0.5 ? 1.0 : 0.35));
+  vec3 col = vEmber > 0.85 ? emberCol : vEmber > 0.4 ? abyssCol : dustCol;
+  float strength = vEmber > 0.85 ? 1.28 : vEmber > 0.4 ? 0.92 : 0.14;
+  float alpha = falloff * vTwinkle * (vEmber > 0.85 ? 0.95 : vEmber > 0.4 ? 0.82 : 0.35);
+  fragColor = vec4(col * falloff * vTwinkle * strength, alpha);
+}`;
+
+// Reactive surface dust trails (lifted & scattered when player walks/sprints)
+const DUST_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec2 aMeta; // x=lifeNorm(0..1), y=size
+uniform mat4 uViewProj;
+uniform float uPixelRatio;
+out float vLife;
+void main() {
+  vLife = clamp(aMeta.x, 0.0, 1.0);
+  vec4 clip = uViewProj * vec4(aPos, 1.0);
+  gl_Position = clip;
+  float dist = max(clip.w, 1.0);
+  gl_PointSize = clamp((aMeta.y * 58.0 * uPixelRatio) / dist, 1.0, 4.6);
+}`;
+
+const DUST_FS = `#version 300 es
+precision highp float;
+in float vLife;
+out vec4 fragColor;
+void main() {
+  if (vLife <= 0.01) discard;
+  vec2 c = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(c, c);
+  if (r2 > 1.0) discard;
+  float falloff = exp(-r2 * 4.2);
+  float fade = sin(vLife * 3.14159265);
+  vec3 mudDust = vec3(0.42, 0.34, 0.48);
+  fragColor = vec4(mudDust * falloff * fade * 0.42, falloff * fade * 0.42);
 }`;
 
 const WIRE_VS = `#version 300 es
@@ -1009,6 +1086,12 @@ export class VoidRealmEngine {
       'uViewProj', 'uTime', 'uPixelRatio',
     ]);
 
+    this.progDust = createProgram(gl, DUST_VS, DUST_FS);
+    this.uDust = cacheUniforms(gl, this.progDust, [
+      'uViewProj', 'uPixelRatio',
+    ]);
+    this._initReactiveDust();
+
     this.progWire = createProgram(gl, WIRE_VS, WIRE_FS);
     this.uWire = cacheUniforms(gl, this.progWire, ['uViewProj', 'uWireColor']);
 
@@ -1212,21 +1295,108 @@ export class VoidRealmEngine {
     this._buildParticles(manifest.emitters || []);
   }
 
+  _initReactiveDust() {
+    const gl = this.gl;
+    this.maxDust = 220;
+    this.dustCursor = 0;
+    this.dustSpawnAcc = 0;
+    this.dustRng = mulberry32(90210);
+    // CPU pool: px, py, pz, vx, vy, vz, age, maxLife, size
+    this.dustPool = [];
+    for (let i = 0; i < this.maxDust; i++) {
+      this.dustPool.push({ x: 0, y: -9999, z: 0, vx: 0, vy: 0, vz: 0, age: 1, life: 1, size: 0.4 });
+    }
+    this.dustGpuData = new Float32Array(this.maxDust * 5);
+    this.dustVao = gl.createVertexArray();
+    gl.bindVertexArray(this.dustVao);
+    this.dustVbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.dustVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, this.dustGpuData, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+    gl.bindVertexArray(null);
+  }
+
+  _spawnSurfaceDust(origin, moveDir, intensity) {
+    const count = Math.min(8, Math.max(1, Math.round(intensity * 3)));
+    for (let k = 0; k < count; k++) {
+      const p = this.dustPool[this.dustCursor];
+      this.dustCursor = (this.dustCursor + 1) % this.maxDust;
+      const r = this.dustRng;
+      const spread = 2.8 + intensity * 1.4;
+      p.x = origin[0] + (r() * 2 - 1) * spread;
+      p.y = origin[1] - 2.6 + (r() * 0.8);
+      p.z = origin[2] + (r() * 2 - 1) * spread;
+      p.vx = (r() * 2 - 1) * (1.8 + intensity * 1.8) - moveDir[0] * (1.5 + intensity);
+      p.vy = 1.6 + r() * (2.6 + intensity * 2.2);
+      p.vz = (r() * 2 - 1) * (1.8 + intensity * 1.8) - moveDir[2] * (1.5 + intensity);
+      p.age = 0;
+      p.life = 0.75 + r() * 0.9;
+      p.size = 0.34 + r() * (0.42 + intensity * 0.16);
+    }
+  }
+
+  _updateReactiveDust(dt, moveVec, isSprinting) {
+    if (!this.dustPool) return;
+    const moveMag = V3.len(moveVec);
+    if (moveMag > 0.01 && this.settings.particles) {
+      const dir = V3.scale(moveVec, 1 / moveMag);
+      const intensity = isSprinting ? 2.2 : 1.0;
+      this.dustSpawnAcc += dt * (isSprinting ? 28.0 : 12.0);
+      while (this.dustSpawnAcc >= 1.0) {
+        this.dustSpawnAcc -= 1.0;
+        const feetOrigin = V3.add(this.camPos, V3.scale(dir, 5.5));
+        this._spawnSurfaceDust(feetOrigin, dir, intensity);
+      }
+    }
+
+    const gpu = this.dustGpuData;
+    for (let i = 0; i < this.maxDust; i++) {
+      const p = this.dustPool[i];
+      const o = i * 5;
+      if (p.age < p.life) {
+        p.age += dt;
+        const drag = Math.exp(-dt * 2.2);
+        p.vx *= drag;
+        p.vz *= drag;
+        p.vy = (p.vy - 1.25 * dt) * Math.exp(-dt * 0.8);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        const lifeNorm = Math.max(0, 1 - p.age / p.life);
+        gpu[o] = p.x; gpu[o + 1] = p.y; gpu[o + 2] = p.z;
+        gpu[o + 3] = lifeNorm; gpu[o + 4] = p.size;
+      } else {
+        gpu[o + 3] = 0;
+      }
+    }
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.dustVbo);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, gpu);
+  }
+
   _buildParticles(emitters) {
     const gl = this.gl;
     const rng = mulberry32(manifestSeed(this.manifest));
     const list = [];
 
-    const pushEmitter = (center, extent, count, isEmber) => {
+    const pushEmitter = (center, extent, count, kindFlag) => {
       for (let i = 0; i < count; i++) {
+        const size = kindFlag > 0.85
+          ? (0.34 + rng() * 0.34)
+          : kindFlag > 0.4
+          ? (0.26 + rng() * 0.28)
+          : (0.18 + rng() * 0.22);
         list.push(
           center[0] + (rng() * 2 - 1) * extent[0] * 0.5,
           center[1] + (rng() * 2 - 1) * extent[1] * 0.5,
           center[2] + (rng() * 2 - 1) * extent[2] * 0.5,
-          isEmber ? (0.38 + rng() * 0.42) : (0.20 + rng() * 0.26),
-          0.5 + rng() * 1.1,
+          size,
+          0.45 + rng() * 0.95,
           rng(),
-          isEmber ? 1.0 : 0.0,
+          kindFlag,
         );
       }
     };
@@ -1238,14 +1408,30 @@ export class VoidRealmEngine {
         const ext = Array.isArray(b) ? b : [b.x, b.y, b.z];
         const isEmb = Boolean(e.is_ember ?? e.isEmber);
         // Keep ambient ash sparser and sparks focused tightly on altar/blade/castle
-        const cap = isEmb ? (ext[0] > 40 ? 90 : 220) : 340;
+        const cap = isEmb ? (ext[0] > 40 ? 90 : 200) : 300;
         const cnt = Math.min(e.count || 100, cap);
-        pushEmitter(c, ext, cnt, isEmb);
+        pushEmitter(c, ext, cnt, isEmb ? 1.0 : 0.0);
       }
     } else {
-      pushEmitter([0, 8, 18], [110, 56, 110], 320, false);
-      pushEmitter([9.5, 10, 0.4], [20, 32, 20], 200, true);
-      pushEmitter([-31.5, 8, -9.5], [22, 20, 20], 90, true);
+      pushEmitter([0, 8, 18], [110, 56, 110], 280, 0.0);
+      pushEmitter([9.5, 10, 0.4], [20, 32, 20], 180, 1.0);
+      pushEmitter([-69.0, 12, -18.0], [42, 34, 42], 90, 1.0);
+    }
+
+    // Minimal-range charismatic abyss glowing motes around Castle Island, concentric ring,
+    // Sword Island, and every interconnected small debris island.
+    const islands = this.manifest?.islands || [];
+    for (const isl of islands) {
+      const c = Array.isArray(isl.center) ? isl.center : [isl.center.x, isl.center.y, isl.center.z];
+      const r = Math.max(isl.radius || 8, 4);
+      if (isl.kind === 'castle') {
+        // Inner castle + outer concentric ring perimeter halo
+        pushEmitter([c[0], c[1] + 22, c[2]], [r * 3.1, 24, r * 3.1], 88, 0.65);
+      } else if (isl.kind === 'blade') {
+        pushEmitter([c[0], c[1] + 18, c[2]], [r * 2.2, 36, r * 2.2], 72, 0.65);
+      } else {
+        pushEmitter([c[0], c[1] + 3, c[2]], [r * 2.4, 12, r * 2.4], 14, 0.65);
+      }
     }
 
     const data = new Float32Array(list);
@@ -1650,19 +1836,22 @@ export class VoidRealmEngine {
     if (this.keys.has('KeyE')) my += 1;
     if (this.keys.has('KeyQ')) my -= 1;
 
+    let moveVec = [0, 0, 0];
+    const isSprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
     if (mx !== 0 || my !== 0 || mz !== 0) {
       this._cancelTransition();
-      const boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 2.6 : 1.0;
+      const boost = isSprinting ? 2.6 : 1.0;
       const speed = 34.0 * boost * clampedDt;
       const fwd = V3.norm(V3.sub(this.camTarget, this.camPos));
       const right = V3.norm(V3.cross(fwd, this.camUp));
-      const move = V3.add(
+      moveVec = V3.add(
         V3.add(V3.scale(fwd, mz * speed), V3.scale(right, mx * speed)),
         [0, my * speed, 0]
       );
-      this.camPos = V3.add(this.camPos, move);
-      this.camTarget = V3.add(this.camTarget, move);
+      this.camPos = V3.add(this.camPos, moveVec);
+      this.camTarget = V3.add(this.camTarget, moveVec);
     }
+    this._updateReactiveDust(clampedDt, moveVec, isSprinting);
   }
 
   getCameraBasis() {
@@ -1850,7 +2039,7 @@ export class VoidRealmEngine {
       else gl.drawArrays(gl.TRIANGLES, 0, m.indexCount);
     }
 
-    // 1e. GPU Floating Dust / Ash & Rising Glowing Embers
+    // 1e. GPU Floating Dust / Ash, Rising Embers, Abyss Motes & Reactive Surface Dust Trails
     if (this.settings.particles && this.particleCount > 0) {
       gl.useProgram(this.progPart);
       gl.uniformMatrix4fv(this.uPart.uViewProj, false, this.viewProj);
@@ -1858,6 +2047,15 @@ export class VoidRealmEngine {
       gl.uniform1f(this.uPart.uPixelRatio, this.pixelRatio);
       gl.bindVertexArray(this.particleVao);
       gl.drawArrays(gl.POINTS, 0, this.particleCount);
+    }
+    if (this.settings.particles && this.dustVao) {
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(this.progDust);
+      gl.uniformMatrix4fv(this.uDust.uViewProj, false, this.viewProj);
+      gl.uniform1f(this.uDust.uPixelRatio, this.pixelRatio);
+      gl.bindVertexArray(this.dustVao);
+      gl.drawArrays(gl.POINTS, 0, this.maxDust);
+      gl.blendFunc(gl.ONE, gl.ONE);
     }
 
     gl.bindVertexArray(null);

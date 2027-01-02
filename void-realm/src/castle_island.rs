@@ -1964,6 +1964,137 @@ fn build_dead_trees(wood: &mut MeshData, rng: &mut Rng) {
     }
 }
 
+/// Outer concentric floating stone ring surrounding Castle Island, linked to the inner
+/// circular island by 6 arched stone causeway bridges at specific anchor points (30°, 90°, 150°, 210°, 270°, 330°)
+/// so they stay completely clear of the parallel Void Blade chain anchor bastions.
+fn build_concentric_outer_ring(
+    isl_stone: &mut MeshData,
+    c_stone: &mut MeshData,
+    c_window: &mut MeshData,
+    isl_crystals: &mut MeshData,
+    rng: &mut Rng,
+) {
+    let segs = 60usize;
+    let r_in_base = 17.8f32;
+    let r_out_base = 21.6f32;
+    let top_y = BASE_Y - 0.35;
+    let bot_y_base = BASE_Y - 3.6;
+    let stone_top_col = tint([0.42, 0.38, 0.50], 0.96, 1.0);
+    let stone_side_col = tint([0.28, 0.25, 0.36], 0.92, 1.0);
+    let stone_bot_col = tint([0.16, 0.14, 0.22], 0.90, 1.0);
+    let parapet_col = tint([0.46, 0.41, 0.56], 0.98, 1.0);
+    let glow_col = tint([0.92, 0.56, 1.32], 1.0, 1.0);
+    let crystal_col = tint([0.78, 0.42, 1.25], 1.0, 1.0);
+
+    // 1. Concentric floating basalt ring deck + rugged beveled underside
+    for i in 0..segs {
+        let a0 = (i as f32 / segs as f32) * TAU;
+        let a1 = ((i + 1) as f32 / segs as f32) * TAU;
+        let (s0, c0) = a0.sin_cos();
+        let (s1, c1) = a1.sin_cos();
+
+        let n0 = (a0 * 7.0).sin() * 0.42 + (a0 * 13.0 + 0.7).cos() * 0.22;
+        let n1 = (a1 * 7.0).sin() * 0.42 + (a1 * 13.0 + 0.7).cos() * 0.22;
+        let ri0 = r_in_base - n0 * 0.45;
+        let ro0 = r_out_base + n0 * 0.65;
+        let ri1 = r_in_base - n1 * 0.45;
+        let ro1 = r_out_base + n1 * 0.65;
+
+        let by0 = bot_y_base - ((a0 * 5.0).cos() * 0.5 + 0.5) * 2.1 - (a0 * 11.0).sin().abs() * 0.9;
+        let by1 = bot_y_base - ((a1 * 5.0).cos() * 0.5 + 0.5) * 2.1 - (a1 * 11.0).sin().abs() * 0.9;
+        let mid_r0 = (ri0 + ro0) * 0.5;
+        let mid_r1 = (ri1 + ro1) * 0.5;
+        let mid_y0 = by0 - 1.35;
+        let mid_y1 = by1 - 1.35;
+
+        let ti0 = wpos(c0 * ri0, top_y, s0 * ri0);
+        let to0 = wpos(c0 * ro0, top_y, s0 * ro0);
+        let ti1 = wpos(c1 * ri1, top_y, s1 * ri1);
+        let to1 = wpos(c1 * ro1, top_y, s1 * ro1);
+
+        let bi0 = wpos(c0 * (ri0 + 0.4), by0, s0 * (ri0 + 0.4));
+        let bo0 = wpos(c0 * (ro0 - 0.4), by0, s0 * (ro0 - 0.4));
+        let bi1 = wpos(c1 * (ri1 + 0.4), by1, s1 * (ri1 + 0.4));
+        let bo1 = wpos(c1 * (ro1 - 0.4), by1, s1 * (ro1 - 0.4));
+
+        let k0 = wpos(c0 * mid_r0, mid_y0, s0 * mid_r0);
+        let k1 = wpos(c1 * mid_r1, mid_y1, s1 * mid_r1);
+
+        let mid_a = 0.5 * (a0 + a1);
+        let out_dir = Vec3::new(mid_a.cos(), 0.0, mid_a.sin());
+
+        // Top walkway deck
+        add_world_uv_quad(isl_stone, ti0, to0, to1, ti1, Vec3::Y, 3.2, 0.0, stone_top_col);
+        // Outer cliff wall
+        add_world_uv_quad(isl_stone, to0, bo0, bo1, to1, out_dir, 3.2, 0.0, stone_side_col);
+        // Inner cliff wall facing the chasm & main Castle Island
+        add_world_uv_quad(isl_stone, ti0, ti1, bi1, bi0, -out_dir, 3.2, 0.0, stone_side_col);
+        // Faceted underside keel
+        add_world_uv_quad(isl_stone, bo0, k0, k1, bo1, Vec3::new(out_dir.x * 0.4, -0.9, out_dir.z * 0.4), 3.4, 0.0, stone_bot_col);
+        add_world_uv_quad(isl_stone, k0, bi0, bi1, k1, Vec3::new(-out_dir.x * 0.4, -0.9, -out_dir.z * 0.4), 3.4, 0.0, stone_bot_col);
+
+        // Hanging rock spires beneath select segments
+        if i % 5 == 0 {
+            let sp_len = rng.range(3.2, 7.8);
+            let sp_base = wpos(c0 * mid_r0, mid_y0 + 0.35, s0 * mid_r0);
+            let sp_tip = sp_base + Vec3::new(rng.range(-0.6, 0.6), -sp_len, rng.range(-0.6, 0.6));
+            add_tube_segment(isl_stone, sp_base, sp_tip, rng.range(0.65, 1.25), 0.08, 6, stone_bot_col, stone_bot_col, true);
+        }
+
+        // Low outer rim battlement stones along ring walkway
+        if i % 2 == 0 {
+            let p_h = 0.62;
+            let pr_o = ro0 - 0.15;
+            let pr_i = ro0 - 0.65;
+            let pb0 = wpos(c0 * pr_i, top_y, s0 * pr_i);
+            let pb1 = wpos(c0 * pr_o, top_y, s0 * pr_o);
+            let pb2 = wpos(c1 * (ro1 - 0.15), top_y, s1 * (ro1 - 0.15));
+            let pb3 = wpos(c1 * (ro1 - 0.65), top_y, s1 * (ro1 - 0.65));
+            let pt0 = pb0 + Vec3::Y * p_h;
+            let pt1 = pb1 + Vec3::Y * p_h;
+            let pt2 = pb2 + Vec3::Y * p_h;
+            let pt3 = pb3 + Vec3::Y * p_h;
+            add_oriented_quad(c_stone, pt0, pt1, pt2, pt3, Vec3::Y, Vec2::new(1.0, 0.5), parapet_col);
+            add_oriented_quad(c_stone, pb1, pb2, pt2, pt1, out_dir, Vec2::new(1.0, 0.5), parapet_col);
+            add_oriented_quad(c_stone, pb0, pt0, pt3, pb3, -out_dir, Vec2::new(1.0, 0.5), parapet_col);
+        }
+    }
+
+    // 2. Six radial arched stone causeway bridges connecting inner Castle Island to outer concentric ring
+    let connector_angles_deg: [f32; 6] = [30.0, 90.0, 150.0, 210.0, 270.0, 330.0];
+    let inner_anchor_r = 12.6f32;
+    let outer_anchor_r = r_in_base + 0.45;
+    let bridge_half_w = 1.15f32;
+
+    for &deg in &connector_angles_deg {
+        let a = deg.to_radians();
+        let (sa, ca) = a.sin_cos();
+        let radial = Vec3::new(ca, 0.0, sa);
+        let tang = Vec3::new(-sa, 0.0, ca);
+
+        let p_start = wpos(ca * inner_anchor_r, top_y + 0.25, sa * inner_anchor_r);
+        let p_end = wpos(ca * outer_anchor_r, top_y, sa * outer_anchor_r);
+
+        // Vaulted causeway deck + underside arch rib
+        add_gothic_bridge(c_stone, c_window, p_start, p_end, bridge_half_w, 1.55, top_y - 2.4, true);
+
+        // Outer junction pylon / bastion tower on the concentric ring
+        let pylon_c = wpos(ca * (r_in_base + 1.9), top_y - 0.1, sa * (r_in_base + 1.9));
+        add_tiled_frustum(c_stone, pylon_c, Mat3::IDENTITY, 2.85, 1.55, 1.32, 8, false, true, 2.4, parapet_col);
+        add_tiled_frustum(c_stone, pylon_c + Vec3::Y * 2.85, Mat3::IDENTITY, 1.2, 1.48, 0.18, 8, false, true, 2.4, stone_side_col);
+
+        // Glowing violet junction rune strip / beacon crystal on each anchor point
+        let c_base = pylon_c + Vec3::Y * 3.85;
+        add_tube_segment(isl_crystals, c_base, c_base + Vec3::Y * 1.15, 0.28, 0.04, 6, crystal_col, glow_col, true);
+        // Subtle twin edge pylons framing the radial span near the outer ring
+        for side in [-1.0f32, 1.0f32] {
+            let post_p = p_end - radial * 0.55 + tang * (side * (bridge_half_w + 0.22));
+            add_tiled_frustum(c_stone, post_p, Mat3::IDENTITY, 1.45, 0.34, 0.26, 6, false, true, 2.0, parapet_col);
+            add_tube_segment(isl_crystals, post_p + Vec3::Y * 1.45, post_p + Vec3::Y * 1.95, 0.16, 0.03, 5, crystal_col, glow_col, true);
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Public Entrypoint
 // ---------------------------------------------------------------------------
@@ -2119,6 +2250,7 @@ pub fn build(
 
     build_curtain_walls_and_gatehouse(&mut c_stone, &mut c_roof, &mut c_window);
     build_dead_trees(&mut c_wood, &mut rng);
+    build_concentric_outer_ring(&mut isl_stone, &mut c_stone, &mut c_window, &mut isl_crystals, &mut rng);
 
     // Apply uniform 3.0x scale transform around OLD_ORIGIN -> (CASTLE_ISLAND_CENTER.x, CASTLE_BASE_Y, CASTLE_ISLAND_CENTER.z).
     // Uniform positive scale preserves unit normals and CCW outward winding; scale stone/roof UVs 2x for finer colossal detail.

@@ -1,7 +1,7 @@
 {
   "seed": 2027,
-  "totalVertices": 207324,
-  "totalTriangles": 138044,
+  "totalVertices": 218550,
+  "totalTriangles": 144008,
   "skyboxTex": "void_realm_skybox.png",
   "mapTex": "void_realm_map_topdown.png",
   "mapBounds": {"centerX":-18.0,"centerZ":0.0,"halfSpan":114.0},
@@ -114,12 +114,12 @@
     {"name":"VoidEmbers","center":{"x":-8.0,"y":12.0,"z":-8.0},"boxExtent":{"x":110.0,"y":56.0,"z":72.0},"color":[0.92,0.4,1.0],"count":420,"isEmber":true}
   ],
   "groups": [
-    {"name":"castle_island","min":{"x":-127.03553,"y":-73.1,"z":-21.2654},"max":{"x":-23.4167,"y":18.28342,"z":61.76597},"vertices":23746,"triangles":10232},
+    {"name":"castle_island","min":{"x":-133.65334,"y":-73.1,"z":-46.10176},"max":{"x":-3.87188,"y":19.15,"z":83.89537},"vertices":25372,"triangles":11336},
     {"name":"chain_network","min":{"x":-81.34888,"y":-36.39364,"z":-36.04432},"max":{"x":90.59821,"y":42.48963,"z":86.84745},"vertices":52666,"triangles":68040},
     {"name":"debris_islands","min":{"x":-91.83385,"y":-36.18616,"z":-44.15194},"max":{"x":70.48103,"y":40.4267,"z":91.74926},"vertices":39062,"triangles":16551},
     {"name":"energy_streams","min":{"x":5.60115,"y":-0.10398,"z":-4.78766},"max":{"x":18.26824,"y":66.00598,"z":2.97581},"vertices":1024,"triangles":990},
     {"name":"foreground_framing","min":{"x":-65.95416,"y":-16.22161,"z":-107.26228},"max":{"x":32.54929,"y":39.6803,"z":-88.96179},"vertices":4852,"triangles":2778},
-    {"name":"gothic_castle","min":{"x":-108.55109,"y":-17.36811,"z":-5.142},"max":{"x":-31.62,"y":62.2,"z":40.3632},"vertices":42785,"triangles":22637},
+    {"name":"gothic_castle","min":{"x":-133.20581,"y":-17.36811,"z":-45.75},"max":{"x":-4.32188,"y":62.2,"z":83.44537},"vertices":52385,"triangles":27497},
     {"name":"light_beams","min":{"x":-114.52808,"y":-37.57807,"z":-28.00462},"max":{"x":52.33035,"y":137.66869,"z":70.81624},"vertices":136,"triangles":128},
     {"name":"void_blade","min":{"x":-0.15072,"y":-1.2,"z":-2.12},"max":{"x":19.24751,"y":32.66703,"z":1.32},"vertices":6866,"triangles":3588},
     {"name":"void_blade_island","min":{"x":-11.25022,"y":-31.73119,"z":-16.06254},"max":{"x":31.35842,"y":5.86903,"z":20.34542},"vertices":36187,"triangles":13100}
