@@ -83,7 +83,7 @@ async function boot() {
   let manifest = null;
   try {
     statusEl.textContent = 'Loading scene_manifest.json…';
-    const resp = await fetch('assets/scene_manifest.json');
+    const resp = await fetch('assets/scene_manifest.json?v=20270102b');
     if (resp.ok) manifest = await resp.json();
   } catch (e) {
     console.warn('[VoidRealm] Manifest unavailable, using built-in defaults:', e);
@@ -128,7 +128,7 @@ async function boot() {
         if (m) texPct = (parseInt(m[1], 10) / parseInt(m[2], 10)) * 100;
         syncBar(msg);
       }),
-      engine.loadGlb('assets/void_realm.glb', (pct, msg) => {
+      engine.loadGlb('assets/void_realm.glb?v=20270102b', (pct, msg) => {
         glbPct = pct;
         syncBar(msg);
       }),

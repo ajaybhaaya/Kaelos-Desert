@@ -1227,7 +1227,7 @@ export class VoidRealmEngine {
         console.warn(`[VoidRealm] Texture failed to load: ${filename}`);
         resolve(null);
       };
-      img.src = `assets/${filename}`;
+      img.src = `assets/${filename}?v=20270102b`;
     });
   }
 
