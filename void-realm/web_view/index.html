@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOID REALM — Interactive 3D Archipelago Viewer</title>
+  <meta name="description" content="Zero-dependency WebGL 2 interactive dark-fantasy 3D floating archipelago & tactical map: colossal Void Blade, 3X Gothic Castle, forged chain web, HDR bloom, and Unity export." />
+  <meta property="og:title" content="VOID REALM — Interactive 3D Archipelago" />
+  <meta property="og:description" content="Explore the procedural dark-fantasy Void Realm in real-time WebGL 2 with HDR bloom, glowing elder runes, and an interactive tactical archipelago map." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/void_realm_map_topdown.png" />
+  <meta name="theme-color" content="#0b0616" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="gl-canvas" aria-label="Void Realm 3D WebGL 2 Viewport"></canvas>
+  <div id="label-layer" aria-hidden="true"></div>
+
+  <!-- Minimal Top Bar -->
+  <header id="top-bar" class="hud-element">
+    <div class="bar-group">
+      <div class="brand-badge">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2L14.5 9L12 22L9.5 9L12 2Z" fill="currentColor" fill-opacity="0.22" />
+          <path d="M5 10.5L12 8.5L19 10.5" />
+          <path d="M12 2V22" />
+        </svg>
+        <span class="brand-title">VOID REALM</span>
+      </div>
+      <div class="telemetry-pill" id="telemetry-pill">
+        <strong id="fps-readout">--</strong> FPS · <strong id="tri-readout">--</strong> Tris
+      </div>
+    </div>
+
+    <nav class="bar-group" id="preset-bar" aria-label="Camera presets">
+      <button type="button" class="pill-btn active" data-preset="hero"><span class="kbd">1</span>Hero</button>
+      <button type="button" class="pill-btn" data-preset="blade"><span class="kbd">2</span>Blade</button>
+      <button type="button" class="pill-btn" data-preset="castle"><span class="kbd">3</span>Castle</button>
+      <button type="button" class="pill-btn" data-preset="chains"><span class="kbd">4</span>Chains</button>
+      <button type="button" class="pill-btn" data-preset="map"><span class="kbd">5</span>Map</button>
+      <button type="button" class="pill-btn" data-preset="abyss"><span class="kbd">6</span>Abyss</button>
+    </nav>
+
+    <div class="bar-group">
+      <button type="button" class="pill-btn" id="btn-map" title="Expand Tactical Map (M)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+          <line x1="9" y1="3" x2="9" y2="18" />
+          <line x1="15" y1="6" x2="15" y2="21" />
+        </svg>
+        <span>Map</span><span class="kbd">M</span>
+      </button>
+      <button type="button" class="pill-btn" id="btn-controls" title="Toggle Inspector Drawer (C)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="17" x2="20" y2="17" />
+          <circle cx="9" cy="7" r="2" fill="#120822" />
+          <circle cx="15" cy="12" r="2" fill="#120822" />
+          <circle cx="11" cy="17" r="2" fill="#120822" />
+        </svg>
+        <span>Controls</span><span class="kbd">C</span>
+      </button>
+      <button type="button" class="pill-btn icon-only" id="btn-screenshot" title="Capture Screenshot PNG">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+      </button>
+      <button type="button" class="pill-btn icon-only" id="btn-hud" title="Hide / Show HUD (H)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible Right Inspector Drawer (Starts Collapsed for Unobstructed Hero Shot) -->
+  <aside id="inspector-drawer" class="hud-element collapsed" aria-label="Scene Controls">
+    <div class="drawer-header">
+      <span class="drawer-title">Void Inspector</span>
+      <button type="button" class="drawer-close" id="btn-close-drawer" title="Close (C)">&times;</button>
+    </div>
+    <div class="drawer-scroll">
+      <section>
+        <h3 class="section-heading">Scene Layers <span class="badge" id="layer-count">9 groups</span></h3>
+        <div class="layer-grid" id="layer-toggles"></div>
+      </section>
+
+      <section>
+        <h3 class="section-heading">Overlays &amp; Render</h3>
+        <div class="layer-grid" id="overlay-toggles">
+          <label class="toggle-chip checked"><input type="checkbox" id="opt-particles" checked /><span class="swatch"></span>Particles</label>
+          <label class="toggle-chip"><input type="checkbox" id="opt-wireframe" /><span class="swatch"></span>Wireframe</label>
+          <label class="toggle-chip"><input type="checkbox" id="opt-labels" /><span class="swatch"></span>Island Labels</label>
+          <label class="toggle-chip checked"><input type="checkbox" id="opt-minimap" checked /><span class="swatch"></span>Minimap</label>
+          <label class="toggle-chip checked"><input type="checkbox" id="opt-animate" checked /><span class="swatch"></span>Animate</label>
+          <label class="toggle-chip checked"><input type="checkbox" id="opt-bloom-enable" checked /><span class="swatch"></span>HDR Bloom</label>
+        </div>
+      </section>
+
+      <section>
+        <h3 class="section-heading">Atmosphere</h3>
+        <div class="slider-row">
+          <div class="slider-label"><span>Exposure</span><span class="val" id="val-exposure">1.08</span></div>
+          <input class="void-slider" type="range" id="sl-exposure" min="0.45" max="2.4" step="0.01" value="1.08" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Bloom Strength</span><span class="val" id="val-bloom">0.58</span></div>
+          <input class="void-slider" type="range" id="sl-bloom" min="0.0" max="2.0" step="0.01" value="0.58" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Fog Density</span><span class="val" id="val-fog">0.0046</span></div>
+          <input class="void-slider" type="range" id="sl-fog" min="0.0" max="0.020" step="0.0002" value="0.0046" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Rim Glow</span><span class="val" id="val-rim">1.15</span></div>
+          <input class="void-slider" type="range" id="sl-rim" min="0.0" max="2.2" step="0.05" value="1.15" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Animation Speed</span><span class="val" id="val-speed">1.00</span></div>
+          <input class="void-slider" type="range" id="sl-speed" min="0.0" max="3.0" step="0.05" value="1.0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Field of View</span><span class="val" id="val-fov">44°</span></div>
+          <input class="void-slider" type="range" id="sl-fov" min="26" max="80" step="1" value="44" />
+        </div>
+      </section>
+
+      <section>
+        <h3 class="section-heading">Island Quick-Jump <span class="badge" id="island-count">--</span></h3>
+        <div class="island-list" id="island-list"></div>
+      </section>
+
+      <section>
+        <h3 class="section-heading">Unity Asset Export</h3>
+        <div class="unity-card">
+          <div class="unity-stats">
+            <div class="stat-box"><div class="k">Triangles</div><div class="v" id="stat-tris">--</div></div>
+            <div class="stat-box"><div class="k">Vertices</div><div class="v" id="stat-verts">--</div></div>
+            <div class="stat-box"><div class="k">Islands</div><div class="v" id="stat-islands">--</div></div>
+            <div class="stat-box"><div class="k">Chains</div><div class="v" id="stat-chains">--</div></div>
+          </div>
+          <div class="asset-chips">
+            <span class="asset-chip">void_realm.glb</span>
+            <span class="asset-chip">*.obj + .mtl</span>
+            <span class="asset-chip">skybox.png</span>
+            <span class="asset-chip">stone_albedo</span>
+            <span class="asset-chip">stone_normal</span>
+            <span class="asset-chip">blade_rune</span>
+            <span class="asset-chip">altar_emissive</span>
+            <span class="asset-chip">chain_maps</span>
+            <span class="asset-chip">window_emissive</span>
+          </div>
+          <div class="unity-hint">
+            Copy <code>unity_export/Assets/VoidRealm</code> into Unity 2022+/6, then click
+            <code>Void Realm ▸ Build Archipelago Scene</code>.
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Compact Corner 2D Tactical Minimap -->
+  <div id="minimap-card" class="hud-element">
+    <div class="minimap-header">
+      <span>Archipelago Map</span>
+      <button type="button" class="minimap-expand-btn" id="btn-expand-map" title="Expand Tactical Map (M)">⤢ M</button>
+    </div>
+    <canvas id="minimap-canvas" width="392" height="392" title="Click any island to fly camera there"></canvas>
+  </div>
+
+  <!-- Expanded 2D Tactical Map Modal -->
+  <div id="map-modal" role="dialog" aria-modal="true" aria-label="Tactical Archipelago Map">
+    <div class="map-modal-panel">
+      <div class="map-modal-header">
+        <span class="title">Void Realm — Tactical Archipelago Blueprint</span>
+        <div class="map-modal-actions">
+          <button type="button" class="pill-btn active" id="btn-map-blueprint">Blueprint PNG</button>
+          <button type="button" class="pill-btn active" id="btn-map-vectors">Vector Overlay</button>
+          <button type="button" class="drawer-close" id="btn-close-map" title="Close (M / Esc)">&times;</button>
+        </div>
+      </div>
+      <div class="map-canvas-wrap">
+        <canvas id="fullmap-canvas" width="1024" height="1024"></canvas>
+      </div>
+      <div class="map-modal-footer">
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#e879f9;box-shadow:0 0 6px #e879f9"></span>Blade Hub</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#818cf8;box-shadow:0 0 6px #818cf8"></span>Castle</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#c4b5fd"></span>Debris</span>
+          <span class="legend-item"><span class="legend-line" style="background:#e879f9"></span>Parallel</span>
+          <span class="legend-item"><span class="legend-line" style="background:#a78bfa"></span>Taut</span>
+          <span class="legend-item"><span class="legend-line" style="background:#60a5fa"></span>Sag</span>
+          <span class="legend-item"><span class="legend-line" style="background:#fb7185"></span>Broken</span>
+          <span class="legend-item"><span class="legend-line" style="background:#4b5563"></span>Dangling / BG</span>
+        </div>
+        <span>Click any island to fly there · Press <strong>M</strong> or <strong>Esc</strong> to close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Map Hover Tooltip -->
+  <div id="map-tooltip">
+    <div class="tt-title"></div>
+    <div class="tt-meta"></div>
+    <div class="tt-desc"></div>
+  </div>
+
+  <div id="controls-hint" class="hud-element">
+    Drag Orbit · Right-Drag / Shift Pan · Wheel Zoom · WASD/QE Fly · R Reset · H Hide UI
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay">
+    <svg class="loader-sigil" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+      <circle cx="32" cy="32" r="27" stroke-opacity="0.3" stroke-dasharray="4 4" />
+      <polygon points="32,6 54,32 32,58 10,32" stroke-opacity="0.7" />
+      <polygon points="32,14 44,32 32,50 20,32" fill="currentColor" fill-opacity="0.14" />
+      <line x1="32" y1="2" x2="32" y2="62" stroke-opacity="0.5" />
+    </svg>
+    <div class="loader-title">VOID REALM</div>
+    <div class="loader-progress-wrap" aria-hidden="true">
+      <div class="loader-progress-track"><div class="loader-progress-bar" id="loader-bar"></div></div>
+      <span class="loader-pct" id="loader-pct">0%</span>
+    </div>
+    <div class="loader-status" id="loader-status">Initializing WebGL 2 renderer…</div>
+    <div class="loader-error" id="loader-error"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

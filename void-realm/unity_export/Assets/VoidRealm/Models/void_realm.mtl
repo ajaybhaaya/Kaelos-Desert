@@ -1,0 +1,174 @@
+# Void Realm Archipelago shared PBR material library
+# Textures are stored in ../Textures/
+
+newmtl DarkStone
+Ka 0.0400 0.0350 0.0550
+Kd 0.1600 0.1400 0.2200
+Ks 0.0722 0.0714 0.0749
+Ke 0.0072 0.0036 0.0144
+Ns 39.16
+d 1.0000
+illum 2
+map_Kd ../Textures/stone_albedo.png
+bump ../Textures/stone_normal.png
+
+newmtl VoidCrystal
+Ka 0.0700 0.0400 0.1150
+Kd 0.2800 0.1600 0.4600
+Ks 0.2428 0.2264 0.2673
+Ke 0.5800 0.2200 0.9800
+Ns 615.16
+d 1.0000
+illum 2
+
+newmtl AltarStone
+Ka 0.0475 0.0425 0.0650
+Kd 0.1900 0.1700 0.2600
+Ks 0.0968 0.0957 0.1008
+Ke 0.0240 0.0100 0.0440
+Ns 80.56
+d 1.0000
+illum 2
+map_Kd ../Textures/stone_albedo.png
+map_Ke ../Textures/altar_emission.png
+bump ../Textures/stone_normal.png
+
+newmtl AltarCrack
+Ka 0.1875 0.0700 0.2500
+Kd 0.7500 0.2800 1.0000
+Ks 0.0360 0.0285 0.0400
+Ke 0.8500 0.3000 1.0000
+Ns 660.25
+d 1.0000
+illum 2
+map_Ke ../Textures/altar_emission.png
+
+newmtl BladeGlass
+Ka 0.0125 0.0100 0.0225
+Kd 0.0500 0.0400 0.0900
+Ks 0.4940 0.4908 0.5068
+Ke 0.0840 0.0336 0.1764
+Ns 706.96
+d 1.0000
+illum 2
+map_Ke ../Textures/blade_rune_emission.png
+
+newmtl BladeMetal
+Ka 0.0325 0.0300 0.0450
+Kd 0.1300 0.1200 0.1800
+Ks 0.5419 0.5386 0.5586
+Ke 0.0150 0.0075 0.0300
+Ns 476.56
+d 1.0000
+illum 2
+
+newmtl BladeRune
+Ka 0.2050 0.1050 0.2500
+Kd 0.8200 0.4200 1.0000
+Ks 0.0371 0.0307 0.0400
+Ke 0.9200 0.4200 1.0000
+Ns 739.00
+d 1.0000
+illum 2
+map_Ke ../Textures/blade_rune_emission.png
+
+newmtl ChainIron
+Ka 0.0350 0.0325 0.0475
+Kd 0.1400 0.1300 0.1900
+Ks 0.5227 0.5195 0.5386
+Ke 0.0396 0.0176 0.0748
+Ns 402.04
+d 1.0000
+illum 2
+map_Kd ../Textures/chain_albedo.png
+map_Ke ../Textures/chain_emission.png
+bump ../Textures/chain_normal.png
+
+newmtl ChainRune
+Ka 0.1800 0.0800 0.2500
+Kd 0.7200 0.3200 1.0000
+Ks 0.2035 0.1669 0.2292
+Ke 0.8200 0.3200 1.0000
+Ns 615.16
+d 1.0000
+illum 2
+map_Ke ../Textures/chain_emission.png
+bump ../Textures/chain_normal.png
+
+newmtl CastleStone
+Ka 0.0500 0.0450 0.0675
+Kd 0.2000 0.1800 0.2700
+Ks 0.0740 0.0731 0.0770
+Ke 0.0030 0.0018 0.0060
+Ns 46.00
+d 1.0000
+illum 2
+map_Kd ../Textures/stone_albedo.png
+bump ../Textures/stone_normal.png
+
+newmtl CastleRoof
+Ka 0.0250 0.0250 0.0425
+Kd 0.1000 0.1000 0.1700
+Ks 0.1907 0.1907 0.1991
+Ke 0.0040 0.0032 0.0096
+Ns 282.25
+d 1.0000
+illum 2
+
+newmtl CastleWindow
+Ka 0.1950 0.0950 0.2500
+Kd 0.7800 0.3800 1.0000
+Ks 0.0365 0.0301 0.0400
+Ke 0.8500 0.3600 1.0000
+Ns 771.76
+d 1.0000
+illum 2
+map_Ke ../Textures/castle_window_emission.png
+
+newmtl DeadWood
+Ka 0.0350 0.0275 0.0350
+Kd 0.1400 0.1100 0.1400
+Ks 0.0375 0.0368 0.0375
+Ke 0.0000 0.0000 0.0000
+Ns 15.76
+d 1.0000
+illum 2
+
+newmtl DarkMoss
+Ka 0.0225 0.0300 0.0300
+Kd 0.0900 0.1200 0.1200
+Ks 0.0254 0.0259 0.0259
+Ke 0.0008 0.0016 0.0024
+Ns 13.24
+d 1.0000
+illum 2
+
+newmtl EnergyStream
+Ka 0.1900 0.0850 0.2500
+Kd 0.7600 0.3400 1.0000
+Ks 0.0362 0.0294 0.0400
+Ke 0.8200 0.3200 1.0000
+Ns 739.00
+d 0.4800
+illum 9
+
+newmtl ForegroundRock
+Ka 0.0200 0.0175 0.0300
+Kd 0.0800 0.0700 0.1200
+Ks 0.0579 0.0575 0.0594
+Ke 0.0008 0.0004 0.0020
+Ns 22.96
+d 1.0000
+illum 2
+map_Kd ../Textures/stone_albedo.png
+bump ../Textures/stone_normal.png
+
+newmtl LightBeam
+Ka 0.1450 0.1150 0.2300
+Kd 0.5800 0.4600 0.9200
+Ks 0.0333 0.0314 0.0387
+Ke 0.4032 0.3024 0.6840
+Ns 10.00
+d 0.0900
+illum 9
+

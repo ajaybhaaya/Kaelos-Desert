@@ -1,21 +1,23 @@
-# Kaelos Desert — Interactive WebGL2 Explorer
+# Orbit Breaker — Universe Repository
 
-Lightweight, zero-dependency WebGL2 viewer for **Planet Kaelos & Kaelos Desert World Map**.
-Built read-only from the Unity 6 assets (none of the Unity source files were modified).
+Two distinct worlds of the **Orbit Breaker** universe housed in a single repository:
 
-## Scenes
-- **Desert Map:** 3072 m × 3072 m desert world (16 terrain chunks, Red Basin crater, The Scar canyon, 7 layered mesas, 2 sandstone arches, 5 hoodoo spire clusters, 425 boulders, dusk sky panorama, linear peach fog).
-- **Planet System:** Ringed planet Kaelos (`r=70`), alpha-blended ringlets with analytic planet shadow, dual Rayleigh blue atmosphere shells, 170-rock debris belt, 2 cratered moons, and deep-space Milky Way sky.
+## Worlds
 
-## Controls
-- **Mode:** Switch **Free-Fly** / **Orbit** anytime, plus **Full Roam** (`B`) to remove bounds.
-- **Free-Fly:** `WASD`/Arrows move, `Space`/`E` up, `Ctrl`/`Q` down, left-drag or double-click mouse look (`Esc` release), right-drag pan, `Shift` ×4 boost, scroll adjusts speed.
-- **Orbit:** Left-drag orbit, right-drag pan target, scroll zoom, **Auto-Orbit** toggle.
-- **Performance:** Distance-culled boulders, sphere-bound checks, live FPS counter, **Perf / High** resolution toggle (`1×` / `1.5×`).
-- **Toggles:** `C` collision · `B` unbounded roam · `R` reset · `H` help · touch drag/pinch supported.
+### 1. [`planet-kaelos/`](planet-kaelos/) — Planet Kaelos & Kaelos Desert World Map
+- Interactive WebGL2 viewer for Planet Kaelos, the Kaelos Desert world map, and the 3D Explorer Hero + Longsword assets.
+- Includes `assets/`, `viewer.js`, `hero_loader.js`, `build_web_data.py`, and launcher scripts.
 
-## Run Locally
-Double-click `Start_Web_Viewer.bat` or run:
-```bash
-python launch_viewer.py
+### 2. [`void-realm/`](void-realm/) — Void Realm Archipelago (Rust + Unity + WebGL 2)
+- Zero-dependency optimized **Rust** procedural 3D generator (`src/`), exporting:
+  - **Unity Package** (`unity_export/Assets/VoidRealm/`): 9 modular `.obj`/`.mtl` meshes, `void_realm.glb`, procedural PBR textures + 2K equirectangular skybox, `scene_manifest.json`, C# one-click scene builder (`VoidRealmSceneBuilder.cs`), camera/atmosphere scripts, and HLSL shaders.
+  - **WebGL 2 Interactive Viewer** (`web_view/`): offline zero-CDN viewer with **3× scaled Gothic Castle Island**, Void Blade Altar, forged Damascus rune-chain network, HDR bloom, ACES tonemapping, and 1:1 2D tactical blueprint map.
+- **Live Void Realm Viewer (Netlify)**: https://void-realm-archipelago.netlify.app/
+
+## Quick Start (Void Realm)
+```powershell
+cd void-realm
+cargo build --release
+.\target\release\void_realm.exe export --out . --seed 2027 --sky-width 2048
+.\target\release\void_realm.exe serve  --root . --port 8765
 ```

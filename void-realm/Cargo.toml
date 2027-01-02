@@ -1,0 +1,23 @@
+[package]
+name = "void_realm"
+version = "0.1.0"
+edition = "2024"
+description = "High-performance pure-Rust procedural SDF + BVH cinematic renderer for the Void Realm floating island archipelago"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[profile.dev]
+opt-level = 1
+
+[lib]
+name = "void_realm"
+path = "src/lib.rs"
+
+[[bin]]
+name = "void_realm"
+path = "src/main.rs"
